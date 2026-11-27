@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>差し替え用しおり</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+/*FONTS*/
+<style>
+/* VOICE: 作業台。しおり本体が主役、操作は下の作業バーに集約
+   IDEA: 校正刷りに赤ペンを入れる版下台
+   PICTURE: しおりの各ページそのもの
+   COLOUR and TYPE: 墨 #1f2a33、校正の朱 #e0283c、選択は朱枠 / M PLUS Rounded 1c
+   LAYOUT: 上に手順とページ目次、ページを縦に並べ、下に固定の差し替えバー */
+:root{color-scheme:light dark;--bg:light-dark(#e9eef1,#15191c);--ink:light-dark(#1f2a33,#e8edf0);--panel:light-dark(#ffffff,#1f262b);--line:light-dark(#c9d3d9,#38434a);--sub:light-dark(#55636d,#a9b6be);--red:#e0283c;--blue:light-dark(#1167b1,#6fb3ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'M PLUS Rounded 1c','Hiragino Maru Gothic ProN',sans-serif;overflow-x:clip;padding-bottom:230px}
+.top{padding:24px max(4vw,16px) 8px;max-width:1500px;margin:0 auto}
+h1{font-family:'Dela Gothic One',sans-serif;font-weight:400;font-size:clamp(30px,4vw,44px);line-height:1.1;margin:0 0 10px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 10px 50px;position:relative;font-size:15px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-weight:800}
+.status{font-size:14px;color:var(--sub);margin:10px 0 0}
+nav{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px max(4vw,16px);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:800;font-size:15px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+nav a:focus-visible,button:focus-visible,.paste:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+html{scroll-padding-top:64px}
+.pg{max-width:1500px;margin:18px auto 0;padding:0 max(2vw,10px)}
+.pgh{font-size:18px;margin:0 0 6px}
+.fit{position:relative;width:100%;overflow:hidden;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.sheet{width:2400px;height:1700px;transform-origin:0 0;position:absolute;left:0;top:0}
+.sheet a.gi img{cursor:pointer}
+.sheet img.sel{outline:14px solid var(--red)!important;outline-offset:-14px}
+.sheet img.done{filter:none;box-shadow:inset 0 0 0 9999px transparent}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:3px solid var(--red);box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:12px max(3vw,12px)}
+.dk{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+.lbl{font-size:13px;color:var(--sub);margin:0 0 2px}
+.nm{font-weight:800;font-size:19px;line-height:1.3;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-weight:800;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.paste{border:2px dashed var(--red);border-radius:12px;min-height:58px;padding:8px 12px;font-weight:800;color:var(--red);display:flex;align-items:center;justify-content:center;text-align:center;cursor:text;overflow:hidden;max-height:58px}
+.paste:empty::before{content:attr(data-ph)}
+.paste img{display:none}
+input[type=url]{font:inherit;font-size:16px;min-height:44px;flex:1 1 200px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair figure{margin:0}.pair img:not([src]),.pair img[src='']{visibility:hidden}.pair img{width:100%;height:78px;object-fit:cover;border-radius:8px;background:var(--bg);display:block}
+.pair figcaption{font-size:12px;color:var(--sub);text-align:center}
+.adj{margin-top:8px}.adj input{width:100%;min-height:32px}.sheet img.sel{cursor:grab;touch-action:none}.sheet img.drag{cursor:grabbing}
+.msg{font-size:14px;min-height:1.4em;margin:6px 0 0;color:var(--sub)}
+.msg.err{color:var(--red);font-weight:800}
+.chk{font-size:14px;display:flex;gap:6px;align-items:center;margin-top:6px}
+.chk input{width:20px;height:20px}
+.list{max-width:1500px;margin:26px auto 0;padding:0 max(2vw,10px)}
+.list h2{font-size:22px;margin:0 0 8px}
+.list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.list li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;grid-template-columns:64px 64px 1fr;gap:8px;align-items:center;font-size:14px}
+.list li img{width:64px;height:48px;object-fit:cover;border-radius:6px;display:block}
+.list .empty{color:var(--sub)}
+@media(max-width:900px){.dk{grid-template-columns:1fr 1fr}.dk>div:last-child{grid-column:1/-1}body{padding-bottom:330px}}
+@media(max-width:600px){.dk{grid-template-columns:1fr}.pair img{height:60px}body{padding-bottom:420px}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="row" style="justify-content:space-between"><h1>差し替え用しおり</h1><div class="row"><a class="btn" href="../">旅行一覧</a><button id="lk">ロックする</button></div></div>
+<ol class="steps">
+<li>しおりの写真を押して選び（朱枠）、「Google画像で探す」を押すと、そのスポットの画像検索が開きます。</li>
+<li>気に入った画像を開き、右クリック（スマホは長押し）で「画像アドレスをコピー」か「画像をコピー」。</li>
+<li>このページに戻り「クリップボードから差し替え」を押す（または点線の枠に貼り付け）。その場で入れ替わり、このブラウザに保存されます。</li>
+</ol>
+<p class="status" id="st"></p>
+</header>
+<nav aria-label="ページ"><!--NAV--></nav>
+<!--SHEETS-->
+<section class="list" aria-labelledby="lh"><h2 id="lh">差し替え済みの画像</h2><div class="row" style="margin-bottom:10px"><button id="ex">差し替えリストをコピー</button><span class="msg" id="exm"></span></div><ul id="ls"><li class="empty">まだありません</li></ul></section>
+
+<div class="dock" role="region" aria-label="差し替え操作">
+<div class="dk">
+<div>
+<p class="lbl">選択中のスポット</p>
+<p class="nm" id="nm">しおりの写真を押してください</p>
+<div class="row"><a class="btn" id="gs" href="#" target="_blank" rel="noopener" aria-disabled="true">Google画像で探す</a></div>
+<label class="chk"><input type="checkbox" id="ck">写真を押したらGoogle画像を開く</label>
+</div>
+<div>
+<button class="main" id="cb" disabled style="width:100%;margin-bottom:8px">クリップボードから差し替え</button>
+<div class="paste" id="pz" contenteditable="true" role="textbox" aria-label="ここに画像を貼り付け" data-ph="またはここを押して貼り付け（Ctrl+V／長押し→ペースト）"></div>
+<div class="row" style="margin-top:8px">
+<input type="url" id="url" placeholder="画像のリンク（画像アドレス）を貼る" aria-label="画像のリンク">
+<button id="go" disabled>リンクで差し替え</button>
+<label class="btn">ファイルから<input type="file" id="fi" accept="image/*" hidden></label>
+</div>
+<p class="msg" id="msg" aria-live="polite"></p>
+</div>
+<div>
+<div class="pair"><figure><img id="po" alt="元の画像"><figcaption>元の画像</figcaption></figure><figure><img id="pn" alt="差し替え後"><figcaption>差し替え後</figcaption></figure></div>
+<div class="adj"><label for="zm" class="lbl">拡大 <span id="zv">100%</span></label><input type="range" id="zm" min="100" max="400" step="5" value="100" disabled aria-label="拡大率"><p class="lbl" style="margin:2px 0 0">選んだ写真をドラッグで位置、ホイールで拡大</p></div>
+<div class="row" style="margin-top:6px"><button id="rs" disabled>表示範囲をリセット</button><button id="un" disabled>元に戻す</button></div>
+</div>
+</div>
+</div>
+
+<script>
+{
+const META=/*META*/;
+const $=id=>document.getElementById(id);
+let sel=null, swaps={}, busy=false, dragged=false;
+const imgsOf=sc=>[...document.querySelectorAll('img[data-scene="'+sc+'"]')];
+const msg=(t,err)=>{const m=$('msg');m.textContent=t;m.className='msg'+(err?' err':'')};
+
+function fit(){for(const f of document.querySelectorAll('.fit')){const k=f.clientWidth/2400;f.style.height=(1700*k)+'px';f.firstElementChild.style.transform='scale('+k+')'}}
+const ro=new ResizeObserver(fit);for(const f of document.querySelectorAll('.fit'))ro.observe(f);fit();
+
+function paint(){
+  for(const im of document.querySelectorAll('img[data-scene]')){
+    const s=swaps[im.dataset.scene];
+    const want=s&&s.url?s.url:IMGSRC(im.dataset.orig);applyAdj(im,s&&s.adj);
+    if(im.getAttribute('src')!==want)im.setAttribute('src',want);
+    im.classList.toggle('sel',im.dataset.scene===sel);
+  }
+  const ul=$('ls');ul.textContent='';
+  const keys=Object.keys(swaps);
+  if(!keys.length){const li=document.createElement('li');li.className='empty';li.textContent='まだありません';ul.append(li)}
+  for(const k of keys){
+    const s=swaps[k],li=document.createElement('li');
+    const a=document.createElement('img');a.src=IMGSRC('img/'+k+'.jpg');a.alt='元';
+    const b=document.createElement('img');b.alt='新';b.src=s.url||IMGSRC('img/'+k+'.jpg');
+    const t=document.createElement('div');
+    const n=document.createElement('strong');n.textContent=META.q[k]||k;
+    const sub=document.createElement('div');sub.style.color='var(--sub)';
+    sub.textContent=(s.url?(s.kind==='link'?'リンクで差し替え':'コピーした画像で差し替え'):'元の画像')+(s.adj&&s.adj.z>1.001||s.adj&&(s.adj.cx!=.5||s.adj.cy!=.5)?'・表示範囲を調整':'');
+    const bt=document.createElement('button');bt.textContent='選ぶ';bt.onclick=()=>pick(k,true);
+    t.append(n,sub,bt);li.append(a,b,t);ul.append(li);
+  }
+  dockPaint();
+}
+function dockPaint(){
+  const on=!!sel;
+  $('nm').textContent=on?(META.q[sel]||sel):'しおりの写真を押してください';
+  const gs=$('gs');
+  if(on){gs.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(META.q[sel]);gs.removeAttribute('aria-disabled')}
+  if(on)$('po').src=IMGSRC('img/'+sel+'.jpg');else $('po').removeAttribute('src');
+  const s=on&&swaps[sel];if(on)$('pn').src=s&&s.url?s.url:IMGSRC('img/'+sel+'.jpg');else $('pn').removeAttribute('src');
+  $('un').disabled=!(s&&s.url);const z=s&&s.adj?s.adj.z:1;$('zm').disabled=!on;$('zm').value=Math.round(z*100);$('zv').textContent=Math.round(z*100)+'%';$('rs').disabled=!(s&&s.adj);$('go').disabled=!on||busy;$('cb').disabled=!on||busy;
+}
+function pick(sc,scroll){
+  sel=sc;msg('');paint();
+  if(scroll){const im=imgsOf(sc)[0];if(im)im.scrollIntoView({block:'center',behavior:'smooth'})}
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.gi');if(!a)return;
+  if(!$('ck').checked||dragged)e.preventDefault();
+  if(dragged){dragged=false;return}
+  pick(a.dataset.scene,false);
+});
+
+function b64Blob(d){const m=d.match(/^data:(image\/[\w.+-]+);base64,(.+)$/s);if(!m)return null;const bin=atob(m[2].replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:m[1]})}
+async function shrink(blob){
+  try{const bm=await createImageBitmap(blob);const k=Math.min(1,1800/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.9));}catch(_){return blob}
+}
+const KEY='swap-booklet-v1';
+const IMGSRC=p=>(window.__IMG&&window.__IMG[p])||p;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function applyAdj(im,a){
+  if(!a||(a.z<=1.001&&Math.abs(a.cx-.5)<.001&&Math.abs(a.cy-.5)<.001)){im.style.removeProperty('object-view-box');im.style.removeProperty('object-position');return}
+  const w=100/a.z,l=clamp(a.cx*100-w/2,0,100-w),t=clamp(a.cy*100-w/2,0,100-w);
+  im.style.setProperty('object-view-box',`inset(${t.toFixed(2)}% ${(100-w-l).toFixed(2)}% ${(100-w-t).toFixed(2)}% ${l.toFixed(2)}%)`);
+  im.style.setProperty('object-position',`${(a.cx*100).toFixed(1)}% ${(a.cy*100).toFixed(1)}%`);
+}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(swaps));return true}catch(e){msg('このブラウザに保存できませんでした（容量オーバーの可能性）。リンクでの差し替えなら容量を使いません',true);return false}}
+async function save(sc,rec){swaps[sc]=rec;paint();return store()}
+function setAdj(sc,a){const r=swaps[sc]||{scene:sc,name:META.q[sc],at:Date.now()};r.adj=a;swaps[sc]=r;paint();store()}
+let stT=0;function setAdjLazy(sc,a){const r=swaps[sc]||{scene:sc,name:META.q[sc],at:Date.now()};r.adj=a;swaps[sc]=r;for(const im of imgsOf(sc))applyAdj(im,a);clearTimeout(stT);stT=setTimeout(()=>{paint();store()},300)}
+function toDataURL(blob){return new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(blob)})}
+async function useBlob(blob){
+  if(!sel){msg('先にしおりの写真を押して、差し替える場所を選んでください',true);return}
+  const sc=sel;busy=true;dockPaint();
+  try{const d=await toDataURL(await shrink(blob));
+    if(await save(sc,{scene:sc,name:META.q[sc],url:d,kind:'image',at:Date.now()}))msg('差し替えて保存しました。元に戻すこともできます');
+  }catch(e){msg('画像を読み込めませんでした',true)}
+  busy=false;dockPaint();
+}
+function testImg(u){return new Promise(r=>{const i=new Image();i.onload=()=>r(true);i.onerror=()=>r(false);i.src=u;setTimeout(()=>r(false),12000)})}
+async function useText(t){
+  t=(t||'').trim();if(!t)return false;
+  const b=b64Blob(t);if(b){await useBlob(b);return true}
+  if(/^https?:\/\//.test(t)){
+    if(!sel){msg('先にしおりの写真を押してください',true);return true}
+    const m=t.match(/[?&](?:imgurl|mediaurl)=([^&]+)/);if(m)t=decodeURIComponent(m[1]);
+    const sc=sel;msg('画像を確認中…');
+    if(!(await testImg(t))){msg('このリンクは画像として表示できませんでした。画像を開いてから「画像アドレスをコピー」するか、「画像をコピー」を試してください',true);return true}
+    if(await save(sc,{scene:sc,name:META.q[sc],url:t,kind:'link',at:Date.now()}))msg('差し替えて保存しました。元に戻すこともできます');
+    return true;
+  }
+  return false;
+}
+async function fromData(dt){
+  for(const it of dt.items||[])if(it.kind==='file'&&it.type.startsWith('image/')){await useBlob(it.getAsFile());return true}
+  const h=dt.getData('text/html');
+  if(h){const m=h.match(/<img[^>]+src="([^"]+)"/i);if(m&&await useText(m[1].replace(/&amp;/g,'&')))return true}
+  return useText(dt.getData('text/plain'));
+}
+document.addEventListener('paste',async e=>{
+  if(e.target===$('url'))return;
+  e.preventDefault();
+  if(!(await fromData(e.clipboardData)))msg('画像が見つかりませんでした。Googleで画像を右クリック→「画像をコピー」してからもう一度',true);
+  $('pz').textContent='';
+});
+$('pz').addEventListener('input',()=>{$('pz').textContent=''});
+$('go').onclick=async()=>{if(!(await useText($('url').value)))msg('画像のリンクを入れてください',true);else $('url').value=''};
+$('fi').onchange=async e=>{const f=e.target.files[0];if(f)await useBlob(f);e.target.value=''};
+$('un').onclick=async()=>{
+  if(!sel)return;delete swaps[sel];paint();store();msg('元の画像に戻しました');
+};
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{e.preventDefault();if(e.dataTransfer&&!(await fromData(e.dataTransfer)))msg('画像をドロップしてください',true)});
+
+try{swaps=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(_){swaps={}}
+try{$('ck').checked=localStorage.getItem(KEY+'-ck')==='1'}catch(_){}
+$('ck').onchange=()=>{try{localStorage.setItem(KEY+'-ck',$('ck').checked?'1':'0')}catch(_){}};
+$('lk').onclick=()=>{try{localStorage.removeItem('tb-pw')}catch(_){};location.reload()};
+const curAdj=()=>{const s=swaps[sel];return Object.assign({z:1,cx:.5,cy:.5},s&&s.adj||{})};
+$('zm').oninput=()=>{if(!sel)return;const a=curAdj();a.z=$('zm').value/100;$('zv').textContent=$('zm').value+'%';setAdjLazy(sel,a)};
+$('rs').onclick=()=>{if(!sel)return;const s=swaps[sel];if(!s)return;delete s.adj;if(!s.url)delete swaps[sel];paint();store();msg('表示範囲を元に戻しました')};
+for(const im of document.querySelectorAll('img[data-scene]')){im.draggable=false;im.addEventListener('dragstart',e=>e.preventDefault())}
+let dr=null;
+document.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('img.sel');if(!im)return;dr={x:e.clientX,y:e.clientY,a:curAdj(),r:im.getBoundingClientRect(),im,moved:false};im.setPointerCapture(e.pointerId);im.classList.add('drag')});
+document.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(Math.abs(dx)+Math.abs(dy)>4)dr.moved=true;if(!dr.moved)return;
+  const a=Object.assign({},dr.a);a.cx=clamp(dr.a.cx-dx/dr.r.width/a.z,0,1);a.cy=clamp(dr.a.cy-dy/dr.r.height/a.z,0,1);setAdjLazy(sel,a)});
+const endDr=()=>{if(!dr)return;dr.im.classList.remove('drag');if(dr.moved){dragged=true;setTimeout(()=>{dragged=false},400)}dr=null};
+document.addEventListener('pointerup',endDr);document.addEventListener('pointercancel',endDr);
+document.addEventListener('wheel',e=>{const im=e.target.closest&&e.target.closest('img.sel');if(!im)return;e.preventDefault();const a=curAdj();a.z=clamp(a.z*(e.deltaY<0?1.08:1/1.08),1,4);setAdjLazy(sel,a);$('zm').value=Math.round(a.z*100);$('zv').textContent=Math.round(a.z*100)+'%'},{passive:false});
+if(!CSS.supports('object-view-box','inset(0)'))$('zv').textContent+='（このブラウザは拡大の表示に未対応。Chrome/Edgeで）';
+paint();
+$('st').textContent='差し替えはこのブラウザに自動保存されます（差し替え '+Object.keys(swaps).length+' 件）。しおりへの反映はClaudeに「反映して」と伝えてください';
+$('cb').onclick=async()=>{
+  if(!sel){msg('先にしおりの写真を押してください',true);return}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.read){
+      const items=await navigator.clipboard.read();
+      for(const it of items){const ty=it.types.find(x=>x.startsWith('image/'));if(ty){await useBlob(await it.getType(ty));return}}
+      for(const it of items){if(it.types.includes('text/plain')){const t=await (await it.getType('text/plain')).text();if(await useText(t))return}}
+    }else if(navigator.clipboard&&navigator.clipboard.readText){if(await useText(await navigator.clipboard.readText()))return}
+    msg('クリップボードに画像や画像のリンクがありませんでした',true);
+  }catch(e){msg('クリップボードを読めませんでした。点線の枠に貼り付けてください（許可を求められたら「許可」）',true)}
+};
+$('ex').onclick=async()=>{
+  const out={};for(const k in swaps){const v=swaps[k];out[k]={name:v.name,url:v.kind==='link'?v.url:'(コピーした画像データ)'}}
+  try{await navigator.clipboard.writeText(JSON.stringify(out,null,1));$('exm').textContent='コピーしました'}catch(_){$('exm').textContent='コピーできませんでした'}
+};
+
+}
+</script>
+</body>
+</html>

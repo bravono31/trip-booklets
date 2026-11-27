@@ -4,5 +4,5 @@
 form{background:light-dark(#fff,#1f262b);padding:28px;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.15);width:min(92vw,360px);display:grid;gap:12px}
 h1{font-size:22px;margin:0}input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid #9aa7b0;border-radius:10px;background:transparent;color:inherit}
 button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:10px;background:#e0283c;color:#fff;cursor:pointer}p{margin:0;min-height:1.6em;color:#e0283c;font-weight:700}</style></head>
-<body><form id="lf" hidden><h1>旅のしおり</h1><label for="pw">パスワード</label><input id="pw" type="password" autocomplete="current-password" required><button>開く</button><p id="lm" aria-live="polite"></p></form>
+<body><form id="lf" method="post" action="" hidden><h1>旅のしおり</h1><label for="un">ID</label><input id="un" name="username" type="text" autocomplete="username" value="trip-booklets" readonly><label for="pw">パスワード</label><input id="pw" name="password" type="password" autocomplete="current-password" required><button>開く</button><p id="lm" aria-live="polite"></p></form>
 <script src="lock.js" data-payload="index.enc"></script></body></html>
