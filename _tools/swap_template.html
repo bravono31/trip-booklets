@@ -49,6 +49,7 @@ input[type=url]{font:inherit;font-size:16px;min-height:44px;flex:1 1 200px;borde
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pair figure{margin:0}.pair img:not([src]),.pair img[src='']{visibility:hidden}.pair img{width:100%;height:78px;object-fit:cover;border-radius:8px;background:var(--bg);display:block}
 .pair figcaption{font-size:12px;color:var(--sub);text-align:center}
+.cands{display:flex;gap:6px;flex-wrap:wrap}.cands button{padding:0;min-height:0;border:3px solid transparent;border-radius:8px;overflow:hidden;width:64px;height:46px;position:relative;background:var(--bg)}.cands button.on{border-color:var(--red)}.cands img{width:100%;height:100%;object-fit:cover;display:block}.cands span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;line-height:1.4}
 .adj{margin-top:8px}.adj input{width:100%;min-height:32px}.sheet img.sel{cursor:grab;touch-action:none}.sheet img.drag{cursor:grabbing}
 .msg{font-size:14px;min-height:1.4em;margin:6px 0 0;color:var(--sub)}
 .msg.err{color:var(--red);font-weight:800}
@@ -68,7 +69,7 @@ input[type=url]{font:inherit;font-size:16px;min-height:44px;flex:1 1 200px;borde
 <header class="top">
 <div class="row" style="justify-content:space-between"><h1>差し替え用しおり</h1><div class="row"><a class="btn" href="../">旅行一覧</a><button id="lk">ロックする</button></div></div>
 <ol class="steps">
-<li>しおりの写真を押して選び（朱枠）、「Google画像で探す」を押すと、そのスポットの画像検索が開きます。</li>
+<li>写真は検索した候補から自動で入れています。写真を押して選び（朱枠）、下の「候補」で切り替えるか、「Google画像で探す」で別の画像を探します。</li>
 <li>気に入った画像を開き、右クリック（スマホは長押し）で「画像アドレスをコピー」か「画像をコピー」。</li>
 <li>このページに戻り「クリップボードから差し替え」を押す（または点線の枠に貼り付け）。その場で入れ替わり、このブラウザに保存されます。</li>
 </ol>
@@ -84,6 +85,7 @@ input[type=url]{font:inherit;font-size:16px;min-height:44px;flex:1 1 200px;borde
 <p class="lbl">選択中のスポット</p>
 <p class="nm" id="nm">しおりの写真を押してください</p>
 <div class="row"><a class="btn" id="gs" href="#" target="_blank" rel="noopener" aria-disabled="true">Google画像で探す</a></div>
+<p class="lbl" style="margin:8px 0 2px">候補（押すと切り替え）</p><div class="cands" id="cands"></div>
 <label class="chk"><input type="checkbox" id="ck">写真を押したらGoogle画像を開く</label>
 </div>
 <div>
@@ -97,9 +99,9 @@ input[type=url]{font:inherit;font-size:16px;min-height:44px;flex:1 1 200px;borde
 <p class="msg" id="msg" aria-live="polite"></p>
 </div>
 <div>
-<div class="pair"><figure><img id="po" alt="元の画像"><figcaption>元の画像</figcaption></figure><figure><img id="pn" alt="差し替え後"><figcaption>差し替え後</figcaption></figure></div>
+<div class="pair"><figure><img id="po" alt="元の画像"><figcaption>最初の候補</figcaption></figure><figure><img id="pn" alt="差し替え後"><figcaption>差し替え後</figcaption></figure></div>
 <div class="adj"><label for="zm" class="lbl">拡大 <span id="zv">100%</span></label><input type="range" id="zm" min="100" max="400" step="5" value="100" disabled aria-label="拡大率"><p class="lbl" style="margin:2px 0 0">選んだ写真をドラッグで位置、ホイールで拡大</p></div>
-<div class="row" style="margin-top:6px"><button id="rs" disabled>表示範囲をリセット</button><button id="un" disabled>元に戻す</button></div>
+<div class="row" style="margin-top:6px"><button id="rs" disabled>表示範囲をリセット</button><button id="un" disabled>最初の候補に戻す</button></div>
 </div>
 </div>
 </div>
@@ -118,7 +120,7 @@ const ro=new ResizeObserver(fit);for(const f of document.querySelectorAll('.fit'
 function paint(){
   for(const im of document.querySelectorAll('img[data-scene]')){
     const s=swaps[im.dataset.scene];
-    const want=s&&s.url?s.url:IMGSRC(im.dataset.orig);applyAdj(im,s&&s.adj);
+    const want=curSrc(im.dataset.scene);applyAdj(im,s&&s.adj);
     if(im.getAttribute('src')!==want)im.setAttribute('src',want);
     im.classList.toggle('sel',im.dataset.scene===sel);
   }
@@ -127,12 +129,12 @@ function paint(){
   if(!keys.length){const li=document.createElement('li');li.className='empty';li.textContent='まだありません';ul.append(li)}
   for(const k of keys){
     const s=swaps[k],li=document.createElement('li');
-    const a=document.createElement('img');a.src=IMGSRC('img/'+k+'.jpg');a.alt='元';
-    const b=document.createElement('img');b.alt='新';b.src=s.url||IMGSRC('img/'+k+'.jpg');
+    const a=document.createElement('img');a.referrerPolicy='no-referrer';a.src=defSrc(k);a.alt='元';
+    const b=document.createElement('img');b.referrerPolicy='no-referrer';b.alt='新';b.src=curSrc(k);
     const t=document.createElement('div');
     const n=document.createElement('strong');n.textContent=META.q[k]||k;
     const sub=document.createElement('div');sub.style.color='var(--sub)';
-    sub.textContent=(s.url?(s.kind==='link'?'リンクで差し替え':'コピーした画像で差し替え'):'元の画像')+(s.adj&&s.adj.z>1.001||s.adj&&(s.adj.cx!=.5||s.adj.cy!=.5)?'・表示範囲を調整':'');
+    sub.textContent=(s.url?({link:'リンクで差し替え',cand:'候補から選択',ill:'イラストに戻す'}[s.kind]||'コピーした画像で差し替え'):'最初の候補')+(s.adj&&s.adj.z>1.001||s.adj&&(s.adj.cx!=.5||s.adj.cy!=.5)?'・表示範囲を調整':'');
     const bt=document.createElement('button');bt.textContent='選ぶ';bt.onclick=()=>pick(k,true);
     t.append(n,sub,bt);li.append(a,b,t);ul.append(li);
   }
@@ -143,9 +145,20 @@ function dockPaint(){
   $('nm').textContent=on?(META.q[sel]||sel):'しおりの写真を押してください';
   const gs=$('gs');
   if(on){gs.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(META.q[sel]);gs.removeAttribute('aria-disabled')}
-  if(on)$('po').src=IMGSRC('img/'+sel+'.jpg');else $('po').removeAttribute('src');
-  const s=on&&swaps[sel];if(on)$('pn').src=s&&s.url?s.url:IMGSRC('img/'+sel+'.jpg');else $('pn').removeAttribute('src');
-  $('un').disabled=!(s&&s.url);const z=s&&s.adj?s.adj.z:1;$('zm').disabled=!on;$('zm').value=Math.round(z*100);$('zv').textContent=Math.round(z*100)+'%';$('rs').disabled=!(s&&s.adj);$('go').disabled=!on||busy;$('cb').disabled=!on||busy;
+  if(on)$('po').src=defSrc(sel);else $('po').removeAttribute('src');
+  const s=on&&swaps[sel];if(on)$('pn').src=curSrc(sel);else $('pn').removeAttribute('src');
+  $('un').disabled=!(s&&s.url);paintCands();const z=s&&s.adj?s.adj.z:1;$('zm').disabled=!on;$('zm').value=Math.round(z*100);$('zv').textContent=Math.round(z*100)+'%';$('rs').disabled=!(s&&s.adj);$('go').disabled=!on||busy;$('cb').disabled=!on||busy;
+}
+function paintCands(){
+  const box=$('cands');box.textContent='';if(!sel)return;
+  const cur=curSrc(sel);
+  const list=(META.cand[sel]||[]).filter(u=>!(FAIL[sel]&&FAIL[sel].has(u))).map((u,i)=>({u,l:'候補'+(i+1),k:'cand'}));
+  list.push({u:ILL(sel),l:'イラスト',k:'ill'});
+  for(const c of list){const b=document.createElement('button');b.type='button';b.className=c.u===cur?'on':'';b.title=c.l;
+    const im=document.createElement('img');im.referrerPolicy='no-referrer';im.src=c.u;im.alt=c.l;const sp=document.createElement('span');sp.textContent=c.l;b.append(im,sp);
+    b.onclick=()=>{const s=swaps[sel]||{};const isDef=c.k==='cand'&&c.u===defSrc(sel);const rec={scene:sel,name:META.q[sel],at:Date.now()};if(s.adj)rec.adj=s.adj;if(!isDef){rec.url=c.u;rec.kind=c.k}
+      if(!rec.url&&!rec.adj)delete swaps[sel];else swaps[sel]=rec;paint();store();msg(c.l+'にしました')};
+    box.append(b)}
 }
 function pick(sc,scroll){
   sel=sc;msg('');paint();
@@ -167,6 +180,10 @@ async function shrink(blob){
 }
 const KEY='swap-booklet-v1';
 const IMGSRC=p=>(window.__IMG&&window.__IMG[p])||p;
+const FAIL={};
+const ILL=sc=>IMGSRC('img/'+sc+'.jpg');
+function defSrc(sc){const c=(META.cand[sc]||[]).find(u=>!(FAIL[sc]&&FAIL[sc].has(u)));return c||ILL(sc)}
+function curSrc(sc){const s=swaps[sc];return s&&s.url?s.url:defSrc(sc)}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function applyAdj(im,a){
   if(!a||(a.z<=1.001&&Math.abs(a.cx-.5)<.001&&Math.abs(a.cy-.5)<.001)){im.style.removeProperty('object-view-box');im.style.removeProperty('object-position');return}
@@ -217,7 +234,7 @@ $('pz').addEventListener('input',()=>{$('pz').textContent=''});
 $('go').onclick=async()=>{if(!(await useText($('url').value)))msg('画像のリンクを入れてください',true);else $('url').value=''};
 $('fi').onchange=async e=>{const f=e.target.files[0];if(f)await useBlob(f);e.target.value=''};
 $('un').onclick=async()=>{
-  if(!sel)return;delete swaps[sel];paint();store();msg('元の画像に戻しました');
+  if(!sel)return;delete swaps[sel];paint();store();msg('最初の候補に戻しました');
 };
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();if(e.dataTransfer&&!(await fromData(e.dataTransfer)))msg('画像をドロップしてください',true)});
@@ -229,7 +246,8 @@ $('lk').onclick=()=>{try{localStorage.removeItem('tb-pw')}catch(_){};location.re
 const curAdj=()=>{const s=swaps[sel];return Object.assign({z:1,cx:.5,cy:.5},s&&s.adj||{})};
 $('zm').oninput=()=>{if(!sel)return;const a=curAdj();a.z=$('zm').value/100;$('zv').textContent=$('zm').value+'%';setAdjLazy(sel,a)};
 $('rs').onclick=()=>{if(!sel)return;const s=swaps[sel];if(!s)return;delete s.adj;if(!s.url)delete swaps[sel];paint();store();msg('表示範囲を元に戻しました')};
-for(const im of document.querySelectorAll('img[data-scene]')){im.draggable=false;im.addEventListener('dragstart',e=>e.preventDefault())}
+for(const im of document.querySelectorAll('img[data-scene]')){im.referrerPolicy='no-referrer';im.addEventListener('error',()=>{const sc=im.dataset.scene,u=im.getAttribute('src');if((META.cand[sc]||[]).includes(u)){(FAIL[sc]=FAIL[sc]||new Set()).add(u);paint()}});im.draggable=false;im.addEventListener('dragstart',e=>e.preventDefault())}
+paint();
 let dr=null;
 document.addEventListener('pointerdown',e=>{const im=e.target.closest&&e.target.closest('img.sel');if(!im)return;dr={x:e.clientX,y:e.clientY,a:curAdj(),r:im.getBoundingClientRect(),im,moved:false};im.setPointerCapture(e.pointerId);im.classList.add('drag')});
 document.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(Math.abs(dx)+Math.abs(dy)>4)dr.moved=true;if(!dr.moved)return;
