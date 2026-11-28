@@ -281,7 +281,37 @@ $('cb').onclick=async()=>{
     msg('クリップボードに画像や画像のリンクがありませんでした',true);
   }catch(e){msg('クリップボードを読めませんでした。点線の枠に貼り付けてください（許可を求められたら「許可」）',true)}
 };
-$('pr').onclick=()=>{sel=null;paint();setTimeout(()=>window.print(),50)};
+const PR_BTN_LABEL=$('pr').textContent;
+const folder=(location.pathname.split('/').filter(Boolean).pop()||'booklet').replace(/\.html?$/,'');
+function waitImg(im){return new Promise(r=>{if(im.complete&&im.naturalWidth)return r(true);const d=()=>{im.removeEventListener('load',d);im.removeEventListener('error',e);r(true)},e=()=>{im.removeEventListener('load',d);im.removeEventListener('error',e);r(false)};im.addEventListener('load',d);im.addEventListener('error',e);setTimeout(()=>r(false),15000)})}
+async function shrinkData(src,w){try{const im=new Image();im.src=src;await im.decode();const k=Math.min(1,w/im.naturalWidth);const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}catch(_){return null}}
+let printBak=null;
+async function preparePrint(){
+  const bak=[];const jobs=[];
+  for(const im of document.querySelectorAll('.sheet img[data-scene]')){
+    const src=im.getAttribute('src')||'';const a=(swaps[im.dataset.scene]||{}).adj;const z=a&&a.z>1?a.z:1;
+    const w=Math.min(1800,Math.max(400,Math.round(im.getBoundingClientRect().width/(im.closest('.fit').clientWidth/2400)*1.25*z)));
+    if(/^https?:\/\//.test(src)){
+      const p='https://wsrv.nl/?url='+encodeURIComponent(src.replace(/^https?:\/\//,''))+'&w='+w+'&output=jpg&q=72';
+      bak.push([im,src]);im.setAttribute('src',p);
+      jobs.push(waitImg(im).then(ok=>{if(!ok)im.setAttribute('src',src)}));
+    }else if(/^(data:|blob:)/.test(src)){
+      jobs.push(shrinkData(src,w).then(d=>{if(d){bak.push([im,src]);im.setAttribute('src',d)}}));
+    }
+  }
+  await Promise.all(jobs);
+  return bak;
+}
+$('pr').onclick=async()=>{
+  sel=null;paint();
+  const b=$('pr');b.disabled=true;b.textContent='印刷用に画像を軽くしています…';
+  try{printBak=await preparePrint()}catch(_){printBak=[]}
+  b.disabled=false;b.textContent=PR_BTN_LABEL;
+  const t=document.title;document.title=folder+'_leaflet';
+  const restore=()=>{document.title=t;if(printBak){for(const [im,src] of printBak)im.setAttribute('src',src);printBak=null}window.removeEventListener('afterprint',restore)};
+  window.addEventListener('afterprint',restore);
+  setTimeout(()=>window.print(),80);
+};
 $('ex').onclick=async()=>{
   const out={};for(const k in swaps){const v=swaps[k];out[k]={name:v.name,url:v.kind==='link'?v.url:'(コピーした画像データ)'}}
   try{await navigator.clipboard.writeText(JSON.stringify(out,null,1));$('exm').textContent='コピーしました'}catch(_){$('exm').textContent='コピーできませんでした'}
