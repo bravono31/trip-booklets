@@ -28,6 +28,11 @@ nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:800;font-size:
 nav a:focus-visible,button:focus-visible,.paste:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 html{scroll-padding-top:64px}
 nav .prb{flex:none;margin-left:auto;min-height:40px;padding:8px 16px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+nav .txb{flex:none;min-height:40px;padding:8px 16px;border-radius:999px;border:2px solid var(--blue,#2a7fd0);background:var(--panel);color:var(--ink);font-weight:800;font-size:15px;cursor:pointer;margin-left:auto}
+nav .txb+.txb{margin-left:0}nav .txb[aria-pressed=true]{background:#2a7fd0;color:#fff}
+nav #tx~.prb{margin-left:0}
+body.edit .sheet [data-tx]{outline:2px dashed #2a7fd0;outline-offset:2px;cursor:text}body.edit .sheet [data-tx]:focus{outline:3px solid #2a7fd0;background:rgba(42,127,208,.08)}
+.sheet [data-tx].txd{box-shadow:inset 0 -3px 0 rgba(42,127,208,.55)}
 @page{size:2400px 1700px;margin:0}
 @media print{
   html,body{background:#fff!important;padding:0!important;margin:0!important}
@@ -37,6 +42,7 @@ nav .prb{flex:none;margin-left:auto;min-height:40px;padding:8px 16px;border-radi
   .fit{width:2400px!important;height:1700px!important;border-radius:0!important;box-shadow:none!important;overflow:hidden}
   .sheet{transform:none!important}
   .sheet img.sel{outline:none!important}
+  .sheet [data-tx]{outline:none!important;box-shadow:none!important;background:none!important}
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 }
 .pg{max-width:1500px;margin:18px auto 0;padding:0 max(2vw,10px)}
@@ -84,12 +90,13 @@ input[type=url]{font:inherit;font-size:16px;min-height:44px;flex:1 1 200px;borde
 <li>写真は検索した候補から自動で入れています。写真を押して選び（朱枠）、下の「候補」で切り替えるか、「Google画像で探す」で別の画像を探します。</li>
 <li>気に入った画像を開き、右クリック（スマホは長押し）で「画像アドレスをコピー」か「画像をコピー」。</li>
 <li>このページに戻り「クリップボードから差し替え」を押す（または点線の枠に貼り付け）。その場で入れ替わり、このブラウザに保存されます。</li>
+<li>文を直したいときは上の「文を編集」を押し、しおりの文字を直接書き換えます（青い点線の部分）。直した文もこのブラウザに保存され、印刷にも反映されます。</li>
 </ol>
 <p class="status" id="st"></p>
 </header>
-<nav aria-label="ページ"><!--NAV--><button type="button" id="pr" class="prb">印刷・PDF保存</button></nav>
+<nav aria-label="ページ"><!--NAV--><button type="button" id="tx" class="txb" aria-pressed="false">文を編集</button><button type="button" id="txr" class="txb" hidden>文を元に戻す</button><button type="button" id="pr" class="prb">印刷・PDF保存</button></nav>
 <!--SHEETS-->
-<section class="list" aria-labelledby="lh"><h2 id="lh">差し替え済みの画像</h2><div class="row" style="margin-bottom:10px"><button id="ex">差し替えリストをコピー</button><span class="msg" id="exm"></span></div><ul id="ls"><li class="empty">まだありません</li></ul></section>
+<section class="list" aria-labelledby="lh"><h2 id="lh">差し替え済みの画像</h2><div class="row" style="margin-bottom:10px"><button id="ex">差し替えリスト（画像と文）をコピー</button><span class="msg" id="exm"></span></div><ul id="ls"><li class="empty">まだありません</li></ul></section>
 
 <div class="dock" role="region" aria-label="差し替え操作">
 <div class="dk">
@@ -281,6 +288,30 @@ $('cb').onclick=async()=>{
     msg('クリップボードに画像や画像のリンクがありませんでした',true);
   }catch(e){msg('クリップボードを読めませんでした。点線の枠に貼り付けてください（許可を求められたら「許可」）',true)}
 };
+
+/* ---- 文の編集 ---- */
+const TKEY=KEY+'-txt';let TX={};try{TX=JSON.parse(localStorage.getItem(TKEY)||'{}')||{}}catch(_){TX={}}
+const TXEL={};
+for(const pg of document.querySelectorAll('section.pg')){let n=0;
+  for(const el of pg.querySelectorAll('.sheet *')){
+    if(el.closest('a.gi')||/^(IMG|SVG|STYLE|SCRIPT|BR|WBR)$/i.test(el.tagName)||el.closest('svg'))continue;
+    if(![...el.childNodes].some(c=>c.nodeType===3&&c.textContent.trim()))continue;
+    if(el.parentElement&&el.parentElement.closest('[data-tx]'))continue;
+    const id=pg.id+':'+(n++);el.dataset.tx=id;TXEL[id]={el,o:el.innerHTML};
+    const t=TX[id];if(t&&t.o===el.innerHTML){el.innerHTML=t.h;el.classList.add('txd')}
+  }}
+function txStore(){try{localStorage.setItem(TKEY,JSON.stringify(TX))}catch(_){}}
+let txT=0;
+function txSave(el){const id=el.dataset.tx,r=TXEL[id];if(!r)return;if(el.innerHTML===r.o){delete TX[id];el.classList.remove('txd')}else{TX[id]={o:r.o,h:el.innerHTML,t:el.innerText.trim()};el.classList.add('txd')}clearTimeout(txT);txT=setTimeout(txStore,300);$('txr').hidden=!Object.keys(TX).length}
+function setEdit(on){document.body.classList.toggle('edit',on);$('tx').setAttribute('aria-pressed',on);$('tx').textContent=on?'編集を終える':'文を編集';
+  for(const r of Object.values(TXEL)){if(on){r.el.contentEditable='true';r.el.spellcheck=false}else r.el.removeAttribute('contenteditable')}
+  $('txr').hidden=!Object.keys(TX).length;if(on){sel=null;paint()}}
+$('tx').onclick=()=>setEdit(!document.body.classList.contains('edit'));
+document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('[data-tx]');if(el)txSave(el)});
+document.addEventListener('click',e=>{if(!document.body.classList.contains('edit'))return;const a=e.target.closest('.sheet a');if(a&&!a.classList.contains('gi'))e.preventDefault()},true);
+let txrArm=0;$('txr').onclick=()=>{if(Date.now()-txrArm>4000){txrArm=Date.now();$('txr').textContent='もう一度押すと全部戻します';setTimeout(()=>{$('txr').textContent='文を元に戻す'},4000);return}
+  for(const id in TX){const r=TXEL[id];if(r){r.el.innerHTML=r.o;r.el.classList.remove('txd')}}TX={};txStore();$('txr').hidden=true;$('txr').textContent='文を元に戻す'};
+$('txr').hidden=!Object.keys(TX).length;
 const PR_BTN_LABEL=$('pr').textContent;
 const folder=(location.pathname.split('/').filter(Boolean).pop()||'booklet').replace(/\.html?$/,'');
 function waitImg(im){return new Promise(r=>{if(im.complete&&im.naturalWidth)return r(true);const d=()=>{im.removeEventListener('load',d);im.removeEventListener('error',e);r(true)},e=()=>{im.removeEventListener('load',d);im.removeEventListener('error',e);r(false)};im.addEventListener('load',d);im.addEventListener('error',e);setTimeout(()=>r(false),15000)})}
@@ -303,7 +334,7 @@ async function preparePrint(){
   return bak;
 }
 $('pr').onclick=async()=>{
-  sel=null;paint();
+  sel=null;paint();if(document.body.classList.contains('edit'))setEdit(false);
   const b=$('pr');b.disabled=true;b.textContent='印刷用に画像を軽くしています…';
   try{printBak=await preparePrint()}catch(_){printBak=[]}
   b.disabled=false;b.textContent=PR_BTN_LABEL;
@@ -313,7 +344,7 @@ $('pr').onclick=async()=>{
   setTimeout(()=>window.print(),80);
 };
 $('ex').onclick=async()=>{
-  const out={};for(const k in swaps){const v=swaps[k];out[k]={name:v.name,url:v.kind==='link'?v.url:'(コピーした画像データ)'}}
+  const out={images:{},texts:{}};for(const k in swaps){const v=swaps[k];out.images[k]={name:v.name,url:v.kind==='link'?v.url:'(コピーした画像データ)',adj:v.adj||null}}for(const id in TX){const r=TXEL[id];out.texts[id]={before:r?r.el.ownerDocument.createRange().createContextualFragment(TX[id].o).textContent:'',after:TX[id].t}}
   try{await navigator.clipboard.writeText(JSON.stringify(out,null,1));$('exm').textContent='コピーしました'}catch(_){$('exm').textContent='コピーできませんでした'}
 };
 
