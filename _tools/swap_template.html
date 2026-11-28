@@ -27,6 +27,18 @@ nav{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;gap:6px;o
 nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:800;font-size:15px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
 nav a:focus-visible,button:focus-visible,.paste:focus-visible,input:focus-visible,label.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 html{scroll-padding-top:64px}
+nav .prb{flex:none;margin-left:auto;min-height:40px;padding:8px 16px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+@page{size:2400px 1700px;margin:0}
+@media print{
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  .top,nav,.dock,.list,.pgh{display:none!important}
+  .pg{max-width:none!important;margin:0!important;padding:0!important;break-after:page;page-break-after:always}
+  .pg:last-of-type{break-after:auto;page-break-after:auto}
+  .fit{width:2400px!important;height:1700px!important;border-radius:0!important;box-shadow:none!important;overflow:hidden}
+  .sheet{transform:none!important}
+  .sheet img.sel{outline:none!important}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
 .pg{max-width:1500px;margin:18px auto 0;padding:0 max(2vw,10px)}
 .pgh{font-size:18px;margin:0 0 6px}
 .fit{position:relative;width:100%;overflow:hidden;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
@@ -75,7 +87,7 @@ input[type=url]{font:inherit;font-size:16px;min-height:44px;flex:1 1 200px;borde
 </ol>
 <p class="status" id="st"></p>
 </header>
-<nav aria-label="ページ"><!--NAV--></nav>
+<nav aria-label="ページ"><!--NAV--><button type="button" id="pr" class="prb">印刷・PDF保存</button></nav>
 <!--SHEETS-->
 <section class="list" aria-labelledby="lh"><h2 id="lh">差し替え済みの画像</h2><div class="row" style="margin-bottom:10px"><button id="ex">差し替えリストをコピー</button><span class="msg" id="exm"></span></div><ul id="ls"><li class="empty">まだありません</li></ul></section>
 
@@ -269,6 +281,7 @@ $('cb').onclick=async()=>{
     msg('クリップボードに画像や画像のリンクがありませんでした',true);
   }catch(e){msg('クリップボードを読めませんでした。点線の枠に貼り付けてください（許可を求められたら「許可」）',true)}
 };
+$('pr').onclick=()=>{sel=null;paint();setTimeout(()=>window.print(),50)};
 $('ex').onclick=async()=>{
   const out={};for(const k in swaps){const v=swaps[k];out[k]={name:v.name,url:v.kind==='link'?v.url:'(コピーした画像データ)'}}
   try{await navigator.clipboard.writeText(JSON.stringify(out,null,1));$('exm').textContent='コピーしました'}catch(_){$('exm').textContent='コピーできませんでした'}
