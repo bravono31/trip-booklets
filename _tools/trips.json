@@ -10,5 +10,11 @@
   "src": "(project files: trip-booklets-src/doto)",
   "title": "道東 5泊6日",
   "sub": "画像差し替え用しおり"
+ },
+ {
+  "dir": "katsuyama",
+  "src": "(local build: work/swap/plain)",
+  "title": "雪灯りと冬花火の越前路（勝山・大野・越前・湖北 2泊3日）",
+  "sub": "画像差し替え用しおり"
  }
 ]
